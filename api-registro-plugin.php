@@ -15,6 +15,12 @@ add_action('rest_api_init', function () {
         'callback' => 'miapi_registrar_usuario',
         'permission_callback' => '__return_true' // Solo para pruebas, en producción debes validar
     ]);
+
+    register_rest_route('miapi/v1', '/login', [
+        'methods' => 'POST',
+        'callback' => 'miapi_login_usuario',
+        'permission_callback' => '__return_true'
+    ]);
 });
 
 function miapi_registrar_usuario($request) {
@@ -50,5 +56,28 @@ function miapi_registrar_usuario($request) {
         'success' => true,
         'user_id' => $user_id,
         'message' => 'Usuario registrado correctamente.'
+    ];
+}
+
+function miapi_login_usuario($request) {
+    $params = $request->get_json_params();
+    $username = sanitize_user($params['username']);
+    $password = $params['password'];
+
+    $user = wp_authenticate($username, $password);
+
+    if (is_wp_error($user)) {
+        return [
+            'success' => false,
+            'message' => 'Usuario o contraseña incorrectos.'
+        ];
+    }
+
+    return [
+        'success' => true,
+        'user_id' => $user->ID,
+        'username' => $user->user_login,
+        'email' => $user->user_email,
+        // Puedes agregar más datos si lo necesitas
     ];
 }
